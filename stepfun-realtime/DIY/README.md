@@ -67,10 +67,14 @@ python stepfun_diy.py
 
 ## 可用音色
 
-- `qingchunshaonv` - 青春少女
-- `wenrounansheng` - 温柔男生（默认）
-- `elegantgentle-female` - 优雅温柔女声
-- `livelybreezy-female` - 活泼轻快女声
+- `alloy` - 默认音色
+- `ash` - Ash 音色
+- `ballad` - Ballad 音色
+- `coral` - Coral 音色
+- `echo` - Echo 音色
+- `sage` - Sage 音色
+- `shimmer` - Shimmer 音色
+- `verse` - Verse 音色
 
 ## API 事件
 

@@ -31,8 +31,8 @@ load_dotenv()
 # API 配置
 API_KEY = os.getenv("STEPFUN_API_KEY", "")
 API_URL = "wss://api.stepfun.com/v1/realtime"
-MODEL = "step-1o-audio"  # 可选: step-audio-2, step-audio-2-mini, step-1o-audio
-
+MODEL = "step-audio-2" 
+# step-1o-audio step-audio-2 step-audio-2-mini
 # 音频配置
 INPUT_SAMPLE_RATE = 24000   # StepFun 推荐输入采样率
 OUTPUT_SAMPLE_RATE = 24000  # 输出采样率
@@ -318,25 +318,7 @@ class StepFunRealtimeClient:
         event = {
             "type": "session.update",
             "session": {
-                "modalities": ["text", "audio"],
-                "instructions": "你是一个友好、专业的AI助手，能够帮助用户解答各种问题。请用自然、亲切的语气回复。",
-                "voice": "wenrounansheng",  # 可选: qingchunshaonv, wenrounansheng, elegantgentle-female, livelybreezy-female
-                "input_audio_format": {
-                    "type": "pcm16",
-                    "sample_rate": INPUT_SAMPLE_RATE,
-                    "channels": CHANNELS
-                },
-                "output_audio_format": {
-                    "type": "pcm16",
-                    "sample_rate": OUTPUT_SAMPLE_RATE,
-                    "channels": CHANNELS
-                },
-                "turn_detection": {
-                    "type": "server_vad",
-                    "threshold": 0.5,
-                    "prefix_padding_ms": 300,
-                    "silence_duration_ms": 500
-                }
+                "instructions": "你是一个友好、专业的AI助手，能够帮助用户解答各种问题。请用自然、亲切的语气回复。"
             }
         }
         self.ws.send(json.dumps(event))
