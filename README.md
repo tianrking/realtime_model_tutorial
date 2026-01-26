@@ -1,6 +1,6 @@
 # Realtime 模型方案合集
 
-> 本项目收录多种 Realtime 实时语音对话模型的实现方案，为开发者提供一站式参考和集成指南。
+> 本项目收录多种 Realtime 实时语音对话模型的实现方案，以及主流的语音编排框架，为开发者提供一站式参考和集成指南。
 
 ![Python](https://img.shields.io/badge/Python-3.10+-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
@@ -8,7 +8,11 @@
 
 ## 📖 项目简介
 
-Realtime 模型是新一代实时多模态对话 AI，支持低延迟的语音输入输出，能够像人类一样进行自然流畅的对话。本项目汇集了国内外主流 Realtime 模型的完整实现方案，包括：
+Realtime 模型是新一代实时多模态对话 AI，支持低延迟的语音输入输出，能够像人类一样进行自然流畅的对话。本项目汇集了：
+
+### 一、端到端 Realtime 方案
+
+Audio → Latent Space → Audio，一条路径完成语音交互，延迟最低。
 
 | 方案 | 提供商 | 支持语言 | 主要特性 |
 |------|--------|----------|----------|
@@ -18,6 +22,78 @@ Realtime 模型是新一代实时多模态对话 AI，支持低延迟的语音�
 | **OpenAI Realtime** | OpenAI | 多语言 | GPT-4o 音频、极低延迟 |
 | **Gemini Live** | Google | 多语言 | Gemini 2.0 Flash、多模态 |
 | **Grok Realtime** | xAI | 多语言 | Grok-2 实时语音、长上下文 |
+
+### 二、编排方案（ASR + LLM + TTS）
+
+Speech-to-Text → LLM → Text-to-Speech，灵活组合各模块，可控性强。
+
+| 框架 | 语言 | 特点 | 适用场景 |
+|------|------|------|----------|
+| **[Pipecat](https://github.com/pipecat-ai/pipecat)** | Python/TypeScript | 模块化管道、支持多种服务 | 快速原型、多服务组合 |
+| **[LiveKit Agents](https://livekit.io/agents)** | Python/Go/TypeScript | 实时音视频、WebRTC 集成 | 视频会议、实时协作 |
+| **[TenAgent](https://github.com/TEN-framework/TEN-Agent)** | Python/C++/WebAssembly | 边缘计算、高性能插件 | 本地部署、边缘设备 |
+
+---
+
+## 🎯 方案对比
+
+### Realtime vs 编排方案
+
+| 对比维度 | 端到端 Realtime | 编排方案 (ASR+LLM+TTS) |
+|----------|----------------|----------------------|
+| **延迟** | 极低 (300-500ms) | 较低 (500-1000ms) |
+| **架构** | Audio → Latent → Audio | ASR → LLM → TTS |
+| **灵活性** | 固定模型 | 可自由组合各模块 |
+| **可控性** | 黑盒模型 | 白盒，每个环节可控 |
+| **成本** | 按使用量 | 可混合使用不同服务 |
+| **部署** | 云端 API | 支持本地/边缘部署 |
+| **多模态** | 部分支持 | 取决于 LLM 能力 |
+| **定制化** | 有限 | 高度可定制 |
+| **维护** | 无需维护 | 需维护各模块 |
+| **适合场景** | 快速集成、低延迟应用 | 深度定制、私有化部署 |
+
+### 编排框架对比
+
+| 特性 | Pipecat | LiveKit Agents | TenAgent |
+|------|---------|----------------|----------|
+| **核心定位** | 语音对话编排管道 | 实时音视频通信平台 | 高性能边缘 AI 框架 |
+| **支持语言** | Python, TypeScript | Python, Go, TypeScript | Python, C++, WebAssembly |
+| **ASR 支持** | OpenAI, Deepgram, Azure, Google | OpenAI, Deepgram, AssemblyAI | 可扩展插件 |
+| **LLM 支持** | OpenAI, Anthropic, Google, Groq | OpenAI, Anthropic, GPT-4 | 可扩展插件 |
+| **TTS 支持** | ElevenLabs, Azure, Google, Cartesia | ElevenLabs, Azure, Google | 可扩展插件 |
+| **实时视频** | ✅ | ✅ (WebRTC 原生) | ✅ |
+| **WebRTC 集成** | 可选 | ✅ 原生支持 | 可选 |
+| **边缘部署** | ⚠️ 有限 | ❌ 云端为主 | ✅ 专为边缘设计 |
+| **插件生态** | ✅ 丰富 | ✅ 企业级 | ✅ WASM 插件 |
+| **学习曲线** | 中等 | 中等 | 较陡 |
+| **适用场景** | 快速原型、多服务组合 | 视频会议、实时协作 | 本地部署、边缘设备 |
+| **开源协议** | Apache 2.0 | 商业+开源 | Apache 2.0 |
+
+### 编排框架特性
+
+#### Pipecat
+
+- **管道化架构** - 类似 Unix 管道，模块间通过消息传递
+- **丰富的 transports** - WebSocket, Daily, Cartesia, Deepgram 等
+- **模块化设计** - 每个组件（ASR/LLM/TTS）可独立替换
+- **快速迭代** - Python 简洁语法，快速实验
+- **社区活跃** - Star 5K+，更新频繁
+
+#### LiveKit Agents
+
+- **WebRTC 原生** - 浏览器/移动端原生支持，无需插件
+- **SFU 架构** - 支持大规模多人实时通信
+- **企业级稳定性** - 被 Discord、Ramp 等大厂使用
+- **全栈支持** - 前端 SDK + 后端 Agents
+- **商业支持** - 提供 Cloud 和 Self-hosted 方案
+
+#### TenAgent
+
+- **边缘优先** - WebAssembly 插件，可在浏览器/设备运行
+- **高性能** - C++ 核心，毫秒级响应
+- **插件架构** - 热插拔插件，动态加载
+- **跨平台** - 支持 Windows/Linux/macOS/嵌入式
+- **隐私友好** - 数据可完全本地处理
 
 ## ✨ 主要特性
 
@@ -141,11 +217,57 @@ EOF
 python doubao_diy.py
 ```
 
-#### 其他方案（敬请期待）
+#### 其他 Realtime 方案（敬请期待）
 
 - **OpenAI Realtime** - [文档](https://platform.openai.com/docs/api-reference/realtime)
 - **Gemini Live** - [文档](https://ai.google.dev/gemini-2.0-flash)
 - **Grok Realtime** - [文档](https://docs.x.ai/)
+
+### 编排方案快速开始
+
+#### Pipecat
+
+```bash
+# 安装 Pipecat
+pip install pipecat-ai[daily,deepgram,openai]
+
+# 配置环境变量
+export OPENAI_API_KEY=sk-xxx
+export DEEPGRAM_API_KEY=xxx
+
+# 运行示例
+python your_bot.py
+```
+
+#### LiveKit Agents
+
+```bash
+# 安装 LiveKit Agents
+pip install livekit-agents
+
+# 配置环境变量
+export OPENAI_API_KEY=sk-xxx
+export LIVEKIT_URL=wss://your-cluster.livekit.cloud
+
+# 运行示例
+python your_agent.py
+```
+
+#### TenAgent
+
+```bash
+# 克隆仓库
+git clone https://github.com/TEN-framework/TEN-Agent.git
+cd TEN-Agent
+
+# 编译（需要 CMake 和 C++ 编译器）
+mkdir build && cd build
+cmake ..
+make
+
+# 运行
+./ten-agent
+```
 
 ## 📁 项目结构
 
@@ -218,6 +340,10 @@ Realtime_DEMO/
 ├── openai-realtime/                 # OpenAI Realtime 方案（敬请期待）
 ├── gemini-live/                     # Gemini Live 方案（敬请期待）
 └── grok-realtime/                   # Grok Realtime 方案（敬请期待）
+│
+├── pipecat/                         # Pipecat 编排框架示例（敬请期待）
+├── livekit-agents/                  # LiveKit Agents 示例（敬请期待）
+└── ten-agent/                       # TenAgent 示例（敬请期待）
 ```
 
 ## 🎯 方案对比
@@ -226,17 +352,20 @@ Realtime_DEMO/
 
 | 场景 | 推荐方案 | 理由 |
 |------|----------|------|
-| 中文语音助手 | Qwen-Omni-Realtime | 音色丰富、识别准确 |
-| 需要 Function Call | GLM-Realtime / OpenAI | 原生支持，无需额外处理 |
-| 虚拟女友/男友 | 豆包 Realtime SC2.0 | 角色扮演+声音复刻 |
-| 音乐陪伴 | 豆包 Realtime O2.0 | 唱歌能力 |
-| 企业知识库 | 豆包 Realtime O / Gemini Live | 外部 RAG |
-| 英文对话 | OpenAI Realtime / Gemini Live | GPT-4o / Gemini 2.0 |
-| Twitter 集成 | Grok Realtime | 实时获取最新信息 |
-| 快速原型开发 | Qwen-Omni-Realtime | DashScope SDK 封装完善 |
-| Web 应用集成 | GLM-Realtime | 提供完整的 TypeScript SDK |
-| 深度定制 | Qwen-Omni-Realtime DIY | 协议透明，可控性强 |
-| 多模态交互 | Gemini Live / OpenAI | 视频+音频实时处理 |
+| **中文语音助手** | Qwen-Omni-Realtime | 音色丰富、识别准确 |
+| **需要 Function Call** | GLM-Realtime / OpenAI | 原生支持，无需额外处理 |
+| **虚拟女友/男友** | 豆包 Realtime SC2.0 | 角色扮演+声音复刻 |
+| **音乐陪伴** | 豆包 Realtime O2.0 | 唱歌能力 |
+| **企业知识库** | 豆包 Realtime O / Gemini Live / Pipecat | 外部 RAG |
+| **英文对话** | OpenAI Realtime / Gemini Live | GPT-4o / Gemini 2.0 |
+| **Twitter 集成** | Grok Realtime | 实时获取最新信息 |
+| **快速原型开发** | Qwen-Omni-Realtime / Pipecat | SDK 封装完善 |
+| **Web 应用集成** | GLM-Realtime / LiveKit Agents | 完整的 TypeScript SDK |
+| **深度定制** | Pipecat / TenAgent | 灵活组合各模块 |
+| **多模态交互** | Gemini Live / OpenAI / LiveKit | 视频+音频实时处理 |
+| **视频会议 AI** | LiveKit Agents | WebRTC 原生支持 |
+| **边缘设备部署** | TenAgent | 本地运行，隐私保护 |
+| **私有化部署** | Pipecat / TenAgent | 可控性强，数据不出域 |
 
 ### 技术对比
 
@@ -280,6 +409,8 @@ Realtime_DEMO/
 
 ### 官方文档
 
+#### Realtime 方案
+
 - [阿里云 Qwen-Omni-Realtime 文档](https://help.aliyun.com/zh/model-studio/developer-reference/realtime-multimodal)
 - [智谱 GLM-Realtime 文档](https://open.bigmodel.cn/dev/api/rtav/GLM-Realtime)
 - [豆包 Realtime 文档](https://www.volcengine.com/docs/6561/100017)
@@ -287,6 +418,13 @@ Realtime_DEMO/
 - [Gemini Live API 文档](https://ai.google.dev/gemini-2.0-flash)
 - [Grok API 文档](https://docs.x.ai/)
 - [DashScope SDK](https://github.com/aliyun/dashscope)
+
+#### 编排框架
+
+- [Pipecat GitHub](https://github.com/pipecat-ai/pipecat) - 语音对话编排管道
+- [LiveKit Agents 文档](https://docs.livekit.io/agents) - 实时音视频 AI 代理
+- [TenAgent GitHub](https://github.com/TEN-framework/TEN-Agent) - 边缘 AI 框架
+- [LiveKit Cloud](https://livekit.io) - 实时音视频基础设施
 
 ### 获取 API Key
 
@@ -298,6 +436,9 @@ Realtime_DEMO/
 | OpenAI | https://platform.openai.com/api-keys |
 | Google AI | https://aistudio.google.com/app/apikey |
 | xAI | https://console.x.ai/ |
+| **Deepgram (ASR)** | https://console.deepgram.com |
+| **ElevenLabs (TTS)** | https://elevenlabs.io/app |
+| **LiveKit Cloud** | https://cloud.livekit.io |
 
 ## ⚠️ 注意事项
 
@@ -331,6 +472,6 @@ MIT License
 
 ---
 
-**快速链接**：[Aliyun Realtime](aliyun-realtime/) | [GLM Realtime](glm-realtime/) | [豆包 Realtime](doubao-realtime/) | OpenAI Realtime | Gemini Live | Grok Realtime
+**快速链接**：[Aliyun Realtime](aliyun-realtime/) | [GLM Realtime](glm-realtime/) | [豆包 Realtime](doubao-realtime/) | OpenAI Realtime | Gemini Live | Grok Realtime | Pipecat | LiveKit Agents | TenAgent
 
 **问题反馈**：欢迎提交 Issue
