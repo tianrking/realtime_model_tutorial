@@ -1,0 +1,33 @@
+[project]
+name = "aliyun-realtime"
+version = "0.1.0"
+description = "阿里云 Qwen-Omni-Realtime 实时多模态模型示例"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "python-dotenv>=1.0.0",
+]
+
+[project.optional-dependencies]
+core = [
+    "dashscope>=1.23.9",
+]
+audio = [
+    "pyaudio>=0.2.14",
+]
+manual = [
+    "pynput>=1.7.6",
+]
+websocket = [
+    "websocket-client>=1.8.0",
+]
+all = [
+    "aliyun-realtime[core,audio,manual,websocket]",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+dev-dependencies = []
