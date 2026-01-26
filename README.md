@@ -19,7 +19,7 @@ Audio → Latent Space → Audio，一条路径完成语音交互，延迟最低
 | **Qwen-Omni-Realtime** | 阿里云 | 中文、英语等 10 种语言 | 49 种音色、图像理解 |
 | **GLM-Realtime** | 智谱 AI | 中文、英语 | Function Call、视频交互 |
 | **豆包 Realtime** | 字节跳动 | 中文、英语 | 端到端、声音复刻、角色扮演、唱歌 |
-| **StepFun Realtime** | 阶跃星辰 | 中文、英语、日语 | 情感理解、方言识别、音乐理解 |
+| **StepFun Realtime** ⚠️ 实验性 | 阶跃星辰 | 中文、英语、日语 | 情感理解、方言识别、音乐理解 |
 | **OpenAI Realtime** | OpenAI | 多语言 | GPT-4o 音频、极低延迟 |
 | **Gemini Live** | Google | 多语言 | Gemini 2.0 Flash、多模态 |
 | **Grok Realtime** | xAI | 多语言 | Grok-2 实时语音、长上下文 |
@@ -150,7 +150,9 @@ Speech-to-Text → LLM → Text-to-Speech，灵活组合各模块，可控性强
 - **实时响应** - 低延迟音频交互
 - **Twitter 集成** - 实时获取最新信息
 
-### StepFun Realtime
+### StepFun Realtime ⚠️ 实验性
+
+> 注意：StepFun Realtime 实现仍处于实验阶段，可能需要进一步测试和优化。
 
 - **情感智能** - 识别语气语调中的情绪信息
 - **方言支持** - 支持中文方言识别和模拟
@@ -229,7 +231,9 @@ python doubao_diy.py
 
 #### 其他 Realtime 方案
 
-##### StepFun Realtime
+##### StepFun Realtime ⚠️ 实验性
+
+> 注意：StepFun 实现仍处于实验阶段，可能需要进一步测试和优化。
 
 ```bash
 cd stepfun-realtime/DIY
