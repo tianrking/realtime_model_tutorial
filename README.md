@@ -15,6 +15,9 @@ Realtime 模型是新一代实时多模态对话 AI，支持低延迟的语音�
 | **Qwen-Omni-Realtime** | 阿里云 | 中文、英语等 10 种语言 | 49 种音色、图像理解 |
 | **GLM-Realtime** | 智谱 AI | 中文、英语 | Function Call、视频交互 |
 | **豆包 Realtime** | 字节跳动 | 中文、英语 | 端到端、声音复刻、角色扮演、唱歌 |
+| **OpenAI Realtime** | OpenAI | 多语言 | GPT-4o 音频、极低延迟 |
+| **Gemini Live** | Google | 多语言 | Gemini 2.0 Flash、多模态 |
+| **Grok Realtime** | xAI | 多语言 | Grok-2 实时语音、长上下文 |
 
 ## ✨ 主要特性
 
@@ -48,6 +51,27 @@ Realtime 模型是新一代实时多模态对话 AI，支持低延迟的语音�
 - **外部 RAG** - 支持知识库注入
 - **上下文管理** - 完整的 CRUD 操作
 - **二进制协议** - 高效传输，比 JSON 节省 30-50% 带宽
+
+### OpenAI Realtime
+
+- **GPT-4o 音频** - 基于 GPT-4o 的原生音频理解与生成
+- **极低延迟** - 毫秒级响应时间
+- **Function Call** - 原生支持函数调用
+- **WebSocket API** - 实时双向通信
+
+### Gemini Live
+
+- **Gemini 2.0 Flash** - Google 最新多模态模型
+- **多模态输入** - 音频、视频、图像实时处理
+- **流式响应** - 实时音频输出
+- **Aurora 引擎** - 高品质语音合成
+
+### Grok Realtime
+
+- **Grok-2 模型** - xAI 最新实时语音模型
+- **长上下文** - 支持超长对话历史
+- **实时响应** - 低延迟音频交互
+- **Twitter 集成** - 实时获取最新信息
 
 ## 🚀 快速开始
 
@@ -117,6 +141,12 @@ EOF
 python doubao_diy.py
 ```
 
+#### 其他方案（敬请期待）
+
+- **OpenAI Realtime** - [文档](https://platform.openai.com/docs/api-reference/realtime)
+- **Gemini Live** - [文档](https://ai.google.dev/gemini-2.0-flash)
+- **Grok Realtime** - [文档](https://docs.x.ai/)
+
 ## 📁 项目结构
 
 ```
@@ -174,11 +204,20 @@ Realtime_DEMO/
             └── README.md
 │
 └── doubao-realtime/                 # 豆包 Realtime 方案
-    └── DIY/                         # DIY 示例
-        ├── doubao_diy.py            # 完整实现（二进制协议）
-        ├── README.md                # 详细使用指南
-        ├── DEEP_ANALYSIS.md         # 深度技术分析
-        └── .env.example             # 环境变量模板
+    ├── DIY/                         # DIY 示例
+    │   ├── doubao_diy.py            # 完整实现（二进制协议）
+    │   ├── README.md                # 详细使用指南
+    │   ├── DEEP_ANALYSIS.md         # 深度技术分析
+    │   └── .env.example             # 环境变量模板
+    └── official/                    # 官方 SDK（参考实现）
+        ├── config.py
+        ├── protocol.py
+        ├── realtime_dialog_client.py
+        └── main.py
+│
+├── openai-realtime/                 # OpenAI Realtime 方案（敬请期待）
+├── gemini-live/                     # Gemini Live 方案（敬请期待）
+└── grok-realtime/                   # Grok Realtime 方案（敬请期待）
 ```
 
 ## 🎯 方案对比
@@ -188,30 +227,33 @@ Realtime_DEMO/
 | 场景 | 推荐方案 | 理由 |
 |------|----------|------|
 | 中文语音助手 | Qwen-Omni-Realtime | 音色丰富、识别准确 |
-| 需要 Function Call | GLM-Realtime | 原生支持，无需额外处理 |
+| 需要 Function Call | GLM-Realtime / OpenAI | 原生支持，无需额外处理 |
 | 虚拟女友/男友 | 豆包 Realtime SC2.0 | 角色扮演+声音复刻 |
 | 音乐陪伴 | 豆包 Realtime O2.0 | 唱歌能力 |
-| 企业知识库 | 豆包 Realtime O | 外部 RAG |
+| 企业知识库 | 豆包 Realtime O / Gemini Live | 外部 RAG |
+| 英文对话 | OpenAI Realtime / Gemini Live | GPT-4o / Gemini 2.0 |
+| Twitter 集成 | Grok Realtime | 实时获取最新信息 |
 | 快速原型开发 | Qwen-Omni-Realtime | DashScope SDK 封装完善 |
 | Web 应用集成 | GLM-Realtime | 提供完整的 TypeScript SDK |
 | 深度定制 | Qwen-Omni-Realtime DIY | 协议透明，可控性强 |
+| 多模态交互 | Gemini Live / OpenAI | 视频+音频实时处理 |
 
 ### 技术对比
 
-| 特性 | Qwen-Omni-Realtime | GLM-Realtime | 豆包 Realtime |
-|------|-------------------|--------------|---------------|
-| 延迟 | < 500ms | < 500ms | 300-500ms |
-| 架构 | 端到端 | 端到端 | 端到端 |
-| 音色数量 | 49 种 | 多种 | 4+21 种 |
-| 声音复刻 | ❌ | ❌ | ✅ SC/SC2.0 |
-| 角色扮演 | ❌ | ❌ | ✅ SC2.0 |
-| 唱歌 | ❌ | ❌ | ✅ O2.0 |
-| Function Call | 需混合架构 | 原生支持 | ❌ |
-| 外部 RAG | ❌ | ❌ | ✅ O 版本 |
-| 上下文管理 | ❌ | ❌ | ✅ CRUD |
-| 协议 | JSON | JSON | 二进制 |
-| SDK 语言 | Python | Python、Golang、TypeScript | Python |
-| 协议效率 | ⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
+| 特性 | Qwen-Omni | GLM | 豆包 | OpenAI | Gemini | Grok |
+|------|-----------|-----|------|--------|--------|------|
+| 延迟 | < 500ms | < 500ms | 300-500ms | ~300ms | ~300ms | ~400ms |
+| 架构 | 端到端 | 端到端 | 端到端 | 端到端 | 端到端 | 端到端 |
+| 音色数量 | 49 种 | 多种 | 4+21 种 | 多种 | 多种 | 多种 |
+| 声音复刻 | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ |
+| 角色扮演 | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ |
+| 唱歌 | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ |
+| Function Call | 混合 | ✅ | ❌ | ✅ | ✅ | ✅ |
+| 外部 RAG | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ |
+| 多模态 | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
+| 协议 | JSON | JSON | 二进制 | JSON | JSON | JSON |
+| SDK 语言 | Python | 多语言 | Python | 多语言 | 多语言 | 多语言 |
+| 协议效率 | ⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐ |
 
 ## 📚 学习路径
 
@@ -241,6 +283,9 @@ Realtime_DEMO/
 - [阿里云 Qwen-Omni-Realtime 文档](https://help.aliyun.com/zh/model-studio/developer-reference/realtime-multimodal)
 - [智谱 GLM-Realtime 文档](https://open.bigmodel.cn/dev/api/rtav/GLM-Realtime)
 - [豆包 Realtime 文档](https://www.volcengine.com/docs/6561/100017)
+- [OpenAI Realtime API 文档](https://platform.openai.com/docs/api-reference/realtime)
+- [Gemini Live API 文档](https://ai.google.dev/gemini-2.0-flash)
+- [Grok API 文档](https://docs.x.ai/)
 - [DashScope SDK](https://github.com/aliyun/dashscope)
 
 ### 获取 API Key
@@ -250,6 +295,9 @@ Realtime_DEMO/
 | 阿里云百炼 | https://dashscope.console.aliyun.com/apiKey |
 | 智谱开放平台 | https://open.bigmodel.cn/usercenter/apikeys |
 | 火山引擎 | https://console.volcengine.com/speech/service |
+| OpenAI | https://platform.openai.com/api-keys |
+| Google AI | https://aistudio.google.com/app/apikey |
+| xAI | https://console.x.ai/ |
 
 ## ⚠️ 注意事项
 
@@ -283,6 +331,6 @@ MIT License
 
 ---
 
-**快速链接**：[Aliyun Realtime](aliyun-realtime/) | [GLM Realtime](glm-realtime/) | [豆包 Realtime](doubao-realtime/)
+**快速链接**：[Aliyun Realtime](aliyun-realtime/) | [GLM Realtime](glm-realtime/) | [豆包 Realtime](doubao-realtime/) | OpenAI Realtime | Gemini Live | Grok Realtime
 
 **问题反馈**：欢迎提交 Issue
