@@ -1,0 +1,241 @@
+# Realtime 模型方案合集
+
+> 本项目收录多种 Realtime 实时语音对话模型的实现方案，为开发者提供一站式参考和集成指南。
+
+![Python](https://img.shields.io/badge/Python-3.10+-blue)
+![License](https://img.shields.io/badge/License-MIT-green)
+![Contributors](https://img.shields.io/badge/Contributors-welcome-orange)
+
+## 📖 项目简介
+
+Realtime 模型是新一代实时多模态对话 AI，支持低延迟的语音输入输出，能够像人类一样进行自然流畅的对话。本项目汇集了国内外主流 Realtime 模型的完整实现方案，包括：
+
+| 方案 | 提供商 | 支持语言 | 主要特性 |
+|------|--------|----------|----------|
+| **Qwen-Omni-Realtime** | 阿里云 | 中文、英语等 10 种语言 | 49 种音色、图像理解 |
+| **GLM-Realtime** | 智谱 AI | 中文、英语 | Function Call、视频交互 |
+
+## ✨ 主要特性
+
+### 通用能力
+
+- **超低延迟** - 毫秒级响应，流式音频输出
+- **多模态输入** - 支持语音、图像、视频等多种输入方式
+- **自然对话** - 自动语音活动检测（VAD），打断与续说
+- **灵活集成** - 提供多种编程语言的 SDK
+
+### 阿里云 Qwen-Omni-Realtime
+
+- 49 种高品质音色（Cherry、Serena、Ethan 等）
+- 支持方言识别
+- 服务端 VAD，客户端无需复杂处理
+- DashScope SDK 或原生 WebSocket 协议
+
+### 智谱 GLM-Realtime
+
+- 原生支持 Function Call
+- 多语言 SDK（Python、Golang、TypeScript）
+- 前端 React 组件开箱即用
+- 完整的音频/视频处理示例
+
+## 🚀 快速开始
+
+### 前置要求
+
+- Python 3.10+
+- uv（推荐）或 pip
+- 麦克风和扬声器
+
+### 安装 uv
+
+```bash
+# macOS/Linux
+curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# Windows
+powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+### 选择方案
+
+#### 方案一：阿里云 Qwen-Omni-Realtime
+
+```bash
+cd aliyun-realtime
+
+# 安装完整依赖
+uv sync --extra all
+
+# 配置 API Key
+echo "DASHSCOPE_API_KEY=sk-xxxxxxxxxxxx" > .env
+
+# 运行示例
+uv run python DIY/diy.py
+```
+
+#### 方案二：智谱 GLM-Realtime
+
+```bash
+cd glm-realtime/glm-realtime-sdk/python
+
+# 使用 poetry 安装依赖
+poetry install
+
+# 配置 API Key
+echo "ZHIPUAI_API_KEY=xxxxxxxxxxxx" > .env
+
+# 运行示例
+poetry run python samples/low_level_sample_server_vad.py
+```
+
+## 📁 项目结构
+
+```
+Realtime_DEMO/
+├── README.md                        # 本文件
+├── .gitignore                       # Git 忽略配置
+│
+├── aliyun-realtime/                 # 阿里云 Qwen-Omni-Realtime 方案
+│   ├── pyproject.toml               # uv 项目配置
+│   ├── README.md                    # 详细说明
+│   │
+│   ├── DIY/                         # 从零实现的完整示例
+│   │   ├── diy.py                   # 原生 WebSocket 实现
+│   │   ├── README.md                # 详细使用指南
+│   │   ├── FUNCTION_CALL.md         # Function Call 混合架构方案
+│   │   └── LEARNING_SUMMARY.md      # Realtime 内部机制深度解析
+│   │
+│   ├── vad-mode/                    # VAD 自动模式示例
+│   │   ├── main.py
+│   │   └── README.md
+│   │
+│   ├── manual-mode/                 # 手动控制模式示例
+│   │   ├── main.py
+│   │   └── README.md
+│   │
+│   └── websocket-native/            # WebSocket 原生模式
+│       ├── main.py
+│       └── README.md
+│
+└── glm-realtime/                    # 智谱 GLM-Realtime 方案
+    └── glm-realtime-sdk/
+        ├── README.md                # 详细说明
+        │
+        ├── python/                  # Python SDK
+        │   ├── rtclient/            # SDK 核心代码
+        │   ├── samples/             # 示例代码
+        │   │   ├── low_level_sample_audio.py
+        │   │   ├── low_level_sample_function_call.py
+        │   │   ├── low_level_sample_server_vad.py
+        │   │   └── low_level_sample_video.py
+        │   └── README.md
+        │
+        ├── golang/                  # Golang SDK
+        │   ├── client/              # 客户端实现
+        │   ├── events/              # 事件定义
+        │   ├── samples/             # 示例代码
+        │   └── README.md
+        │
+        └── frontend/                # TypeScript/前端 SDK
+            ├── src/
+            │   ├── components/      # React 组件
+            │   ├── pages/           # 页面示例
+            │   └── utils/           # 工具函数
+            ├── package.json
+            └── README.md
+```
+
+## 🎯 方案对比
+
+### 适用场景
+
+| 场景 | 推荐方案 | 理由 |
+|------|----------|------|
+| 中文语音助手 | Qwen-Omni-Realtime | 音色丰富、识别准确 |
+| 需要 Function Call | GLM-Realtime | 原生支持，无需额外处理 |
+| 快速原型开发 | Qwen-Omni-Realtime | DashScope SDK 封装完善 |
+| Web 应用集成 | GLM-Realtime | 提供完整的 TypeScript SDK |
+| 深度定制 | Qwen-Omni-Realtime DIY | 协议透明，可控性强 |
+
+### 技术对比
+
+| 特性 | Qwen-Omni-Realtime | GLM-Realtime |
+|------|-------------------|--------------|
+| 延迟 | < 500ms | < 500ms |
+| 音色数量 | 49 种 | 多种 |
+| Function Call | 需混合架构 | 原生支持 |
+| SDK 语言 | Python | Python、Golang、TypeScript |
+| 协议文档 | 完整 | 完整 |
+| 学习资源 | 丰富 | 丰富 |
+
+## 📚 学习路径
+
+### 初学者
+
+1. 阅读 [aliyun-realtime/DIY/README.md](aliyun-realtime/DIY/README.md)
+2. 运行 DIY 示例，理解完整事件流
+3. 阅读 [LEARNING_SUMMARY.md](aliyun-realtime/DIY/LEARNING_SUMMARY.md) 深入理解原理
+
+### 进阶开发者
+
+1. 阅读 [FUNCTION_CALL.md](aliyun-realtime/DIY/FUNCTION_CALL.md) 了解混合架构
+2. 参考 GLM Realtime 的 Function Call 实现
+3. 根据业务需求选择合适的方案
+
+### 集成到生产环境
+
+1. 选择合适的 SDK（Python/Golang/TypeScript）
+2. 根据场景选择 VAD 或 Manual 模式
+3. 实现错误处理和重连机制
+4. 添加日志和监控
+
+## 🔗 相关资源
+
+### 官方文档
+
+- [阿里云 Qwen-Omni-Realtime 文档](https://help.aliyun.com/zh/model-studio/developer-reference/realtime-multimodal)
+- [智谱 GLM-Realtime 文档](https://open.bigmodel.cn/dev/api/rtav/GLM-Realtime)
+- [DashScope SDK](https://github.com/aliyun/dashscope)
+
+### 获取 API Key
+
+| 平台 | 地址 |
+|------|------|
+| 阿里云百炼 | https://dashscope.console.aliyun.com/apiKey |
+| 智谱开放平台 | https://open.bigmodel.cn/usercenter/apikeys |
+
+## ⚠️ 注意事项
+
+1. **会话时长限制**：单次 WebSocket 会话最长 120 分钟
+2. **API Key 安全**：请勿将 API Key 提交到代码仓库
+3. **音频采样率**：输入通常为 16kHz，输出根据模型而定（16-24kHz）
+4. **网络要求**：稳定的网络连接，延迟建议 < 100ms
+5. **资源占用**：音频处理需要一定的 CPU 和内存资源
+
+## 🤝 贡献指南
+
+欢迎贡献更多 Realtime 方案！
+
+### 添加新方案
+
+1. 在根目录创建新的方案文件夹
+2. 添加完整的 README 和示例代码
+3. 更新本 README 的方案列表
+4. 提交 Pull Request
+
+### 方案要求
+
+- 完整的中文文档
+- 可运行的示例代码
+- 清晰的项目结构
+- 必要的注释说明
+
+## 📄 许可证
+
+MIT License
+
+---
+
+**快速链接**：[Aliyun Realtime](aliyun-realtime/) | [GLM Realtime](glm-realtime/)
+
+**问题反馈**：欢迎提交 Issue
