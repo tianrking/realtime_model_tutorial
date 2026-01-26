@@ -1,0 +1,473 @@
+#!/usr/bin/env python3
+"""
+GLM-Realtime DIY 示例 - 从零实现实时语音对话
+
+🎓 学习版示例：使用原生 WebSocket 协议从头实现与智谱 GLM-Realtime 的实时语音对话
+
+依赖:
+    pip install websocket-client pyaudio python-dotenv
+
+运行:
+    python diy.py
+"""
+
+import asyncio
+import base64
+import json
+import os
+import signal
+import threading
+import time
+import wave
+from io import BytesIO
+from typing import Optional
+
+import pyaudio
+import websocket
+from dotenv import load_dotenv
+
+# ============================================================================
+# 配置区
+# ============================================================================
+
+# 从环境变量获取 API Key
+load_dotenv()
+API_KEY = os.getenv("ZHIPU_API_KEY", "")
+if not API_KEY:
+    print("错误: 请设置 ZHIPU_API_KEY 环境变量")
+    print("方式1: export ZHIPU_API_KEY=your_api_key")
+    print("方式2: 在 .env 文件中设置 ZHIPU_API_KEY=your_api_key")
+    exit(1)
+
+# WebSocket 连接地址
+WS_URL = "wss://open.bigmodel.cn/api/paas/v4/realtime"
+
+# 音频配置
+INPUT_SAMPLE_RATE = 16000  # 输入采样率
+INPUT_CHANNELS = 1         # 单声道
+INPUT_BITS = 16            # 16位
+OUTPUT_SAMPLE_RATE = 24000 # 输出采样率 (GLM Realtime 固定 24kHz)
+OUTPUT_CHANNELS = 1        # 单声道
+OUTPUT_BITS = 16           # 16位
+
+# 录音配置
+CHUNK_SIZE = 3200          # 每次读取的采样点数 (100ms at 16kHz)
+FRAME_DURATION = 0.1       # 每帧时长 (秒)
+
+# VAD 配置
+VAD_THRESHOLD = 0.5
+VAD_SILENCE_DURATION = 800
+
+# 会话配置
+VOICE = "tongtong"  # 语音选择
+TEMPERATURE = 0.8   # 温度参数
+
+# ============================================================================
+# 工具函数
+# ============================================================================
+
+def generate_event_id() -> str:
+    """生成唯一事件 ID"""
+    return f"evt_{int(time.time() * 1000)}"
+
+
+def audio_to_wav_base64(audio_data: bytes, sample_rate: int, channels: int, bits: int) -> str:
+    """
+    将原始 PCM 音频数据转换为 WAV 格式的 Base64 编码
+
+    Args:
+        audio_data: 原始 PCM 音频数据
+        sample_rate: 采样率
+        channels: 声道数
+        bits: 位深
+
+    Returns:
+        Base64 编码的 WAV 格式字符串
+    """
+    wav_io = BytesIO()
+    with wave.open(wav_io, "wb") as wav_file:
+        wav_file.setnchannels(channels)
+        wav_file.setsampwidth(bits // 8)
+        wav_file.setframerate(sample_rate)
+        wav_file.writeframes(audio_data)
+    wav_io.seek(0)
+    return base64.b64encode(wav_io.getvalue()).decode("utf-8")
+
+
+def base64_to_pcm(base64_data: str) -> bytes:
+    """
+    将 Base64 编码的音频数据解码为 PCM
+
+    Args:
+        base64_data: Base64 编码的字符串
+
+    Returns:
+        原始 PCM 音频数据
+    """
+    return base64.b64decode(base64_data)
+
+
+# ============================================================================
+# 客户端事件发送函数
+# ============================================================================
+
+def send_session_update(ws):
+    """
+    发送会话配置事件 (session.update)
+
+    这是连接建立后的第一个事件，用于配置整个会话的参数
+    """
+    event = {
+        "type": "session.update",
+        "event_id": "",
+        "session": {
+            "input_audio_format": "wav",
+            "output_audio_format": "pcm",
+            "modalities": ["text", "audio"],
+            "instructions": "你是一个友好、专业的 AI 助手。请用自然、流畅的方式与用户对话。",
+            "voice": VOICE,
+            "temperature": TEMPERATURE,
+            "turn_detection": {
+                "type": "server_vad",
+                "threshold": VAD_THRESHOLD,
+                "silence_duration_ms": VAD_SILENCE_DURATION
+            },
+            "beta_fields": {
+                "chat_mode": "audio",
+                "tts_source": "e2e",
+                "auto_search": False
+            },
+            "tools": []
+        }
+    }
+    ws.send(json.dumps(event))
+    print("✓ 已发送 session.update 事件")
+
+
+def send_audio_buffer_append(ws, audio_data: bytes):
+    """
+    发送音频数据 (input_audio_buffer.append)
+
+    Args:
+        ws: WebSocket 连接
+        audio_data: 原始 PCM 音频数据
+    """
+    base64_audio = audio_to_wav_base64(
+        audio_data, INPUT_SAMPLE_RATE, INPUT_CHANNELS, INPUT_BITS
+    )
+    event = {
+        "type": "input_audio_buffer.append",
+        "audio": base64_audio,
+        "client_timestamp": int(time.time() * 1000)
+    }
+    ws.send(json.dumps(event))
+
+
+# ============================================================================
+# 服务端事件处理函数
+# ============================================================================
+
+class EventHandler:
+    """统一的事件处理器"""
+
+    def __init__(self, ws, audio_stream):
+        self.ws = ws
+        self.audio_stream = audio_stream
+        self.current_transcript = ""
+        self.speech_started = False
+
+    def handle(self, data):
+        """
+        处理服务端事件
+
+        Args:
+            data: 服务端返回的 JSON 数据
+        """
+        event_type = data.get("type", "")
+
+        # 会话事件
+        if event_type == "session.created":
+            print("✓ 会话已创建")
+
+        elif event_type == "session.updated":
+            print("✓ 会话配置已更新")
+
+        elif event_type == "conversation.created":
+            print("✓ 对话已创建")
+
+        # VAD 事件
+        elif event_type == "input_audio_buffer.speech_started":
+            self.speech_started = True
+            print("\n🎤 [检测到语音...]", end="", flush=True)
+
+        elif event_type == "input_audio_buffer.speech_stopped":
+            if self.speech_started:
+                print(" [语音结束]")
+                self.speech_started = False
+
+        elif event_type == "input_audio_buffer.committed":
+            print("✓ 音频已提交")
+
+        # 会话项事件
+        elif event_type == "conversation.item.created":
+            print("✓ 对话项已创建")
+
+        elif event_type == "conversation.item.input_audio_transcription.completed":
+            transcript = data.get("transcript", "")
+            if transcript:
+                print(f"\n👤 用户: {transcript}")
+
+        # 响应事件
+        elif event_type == "response.created":
+            print("\n🤖 AI 开始回复...")
+            self.current_transcript = ""
+
+        elif event_type == "response.audio_transcript.delta":
+            delta = data.get("delta", "")
+            if delta:
+                self.current_transcript += delta
+                print(delta, end="", flush=True)
+
+        elif event_type == "response.audio_transcript.done":
+            # 转录完成，但不显示（已经通过 delta 显示了）
+            pass
+
+        elif event_type == "response.audio.delta":
+            # 解码并播放音频
+            delta = data.get("delta", "")
+            if delta:
+                try:
+                    audio_bytes = base64_to_pcm(delta)
+                    self.audio_stream.write(audio_bytes)
+                except Exception as e:
+                    print(f"\n[音频播放错误: {e}]")
+
+        elif event_type == "response.audio.done":
+            pass
+
+        elif event_type == "response.done":
+            status = data.get("response", {}).get("status", "")
+            if status == "completed":
+                print("\n✓ 响应完成\n")
+            elif status == "cancelled":
+                print("\n✓ 响应已取消\n")
+
+        # 函数调用事件
+        elif event_type == "response.function_call_arguments.done":
+            name = data.get("name", "")
+            arguments = data.get("arguments", "")
+            print(f"\n🔧 函数调用: {name}({arguments})")
+
+        # 系统事件
+        elif event_type == "heartbeat":
+            # 心跳事件，不显示
+            pass
+
+        elif event_type == "error":
+            error = data.get("error", {})
+            print(f"\n❌ 错误: {error.get('message', 'Unknown error')}")
+
+        else:
+            print(f"\n[未知事件: {event_type}]")
+
+
+# ============================================================================
+# WebSocket 回调函数
+# ============================================================================
+
+class GLMRealtimeClient:
+    """GLM-Realtime 客户端"""
+
+    def __init__(self):
+        self.ws: Optional[websocket.WebSocketApp] = None
+        self.is_running = False
+        self.audio_input: Optional[pyaudio.PyAudio] = None
+        self.audio_output: Optional[pyaudio.PyAudio] = None
+        self.mic_stream = None
+        self.speaker_stream = None
+        self.event_handler: Optional[EventHandler] = None
+
+    def on_open(self, ws):
+        """WebSocket 连接建立时的回调"""
+        print("✓ 已连接到服务器")
+        print("\n正在配置会话...")
+
+        # 发送会话配置
+        send_session_update(ws)
+
+        # 启动音频采集线程
+        self.start_audio_capture()
+
+    def on_message(self, ws, message):
+        """收到消息时的回调"""
+        try:
+            data = json.loads(message)
+            if self.event_handler:
+                self.event_handler.handle(data)
+        except json.JSONDecodeError:
+            print(f"\n[无效 JSON: {message[:100]}]")
+        except Exception as e:
+            print(f"\n[消息处理错误: {e}]")
+
+    def on_error(self, ws, error):
+        """发生错误时的回调"""
+        print(f"\n❌ WebSocket 错误: {error}")
+
+    def on_close(self, ws, close_status_code, close_msg):
+        """连接关闭时的回调"""
+        print("\n✓ 连接已关闭")
+        self.is_running = False
+
+    def start_audio_capture(self):
+        """启动音频采集线程"""
+        def capture_thread():
+            print("✓ 音频采集已启动")
+
+            while self.is_running:
+                try:
+                    # 从麦克风读取音频
+                    audio_data = self.mic_stream.read(
+                        CHUNK_SIZE,
+                        exception_on_overflow=False
+                    )
+
+                    # 发送到服务器
+                    send_audio_buffer_append(self.ws, audio_data)
+
+                    # 控制发送速率
+                    time.sleep(FRAME_DURATION)
+
+                except Exception as e:
+                    if self.is_running:
+                        print(f"\n[音频采集错误: {e}]")
+                    break
+
+        thread = threading.Thread(target=capture_thread, daemon=True)
+        thread.start()
+
+    def setup_audio(self):
+        """设置音频输入输出"""
+        self.audio_input = pyaudio.PyAudio()
+        self.audio_output = pyaudio.PyAudio()
+
+        # 打开麦克风
+        try:
+            self.mic_stream = self.audio_input.open(
+                format=pyaudio.paInt16,
+                channels=INPUT_CHANNELS,
+                rate=INPUT_SAMPLE_RATE,
+                input=True,
+                frames_per_buffer=CHUNK_SIZE
+            )
+            print(f"✓ 麦克风已打开 ({INPUT_SAMPLE_RATE}Hz)")
+        except Exception as e:
+            print(f"❌ 无法打开麦克风: {e}")
+            raise
+
+        # 打开扬声器
+        try:
+            self.speaker_stream = self.audio_output.open(
+                format=pyaudio.paInt16,
+                channels=OUTPUT_CHANNELS,
+                rate=OUTPUT_SAMPLE_RATE,
+                output=True
+            )
+            print(f"✓ 扬声器已打开 ({OUTPUT_SAMPLE_RATE}Hz)")
+        except Exception as e:
+            print(f"❌ 无法打开扬声器: {e}")
+            raise
+
+    def cleanup_audio(self):
+        """清理音频资源"""
+        if self.mic_stream:
+            self.mic_stream.stop_stream()
+            self.mic_stream.close()
+        if self.speaker_stream:
+            self.speaker_stream.stop_stream()
+            self.speaker_stream.close()
+        if self.audio_input:
+            self.audio_input.terminate()
+        if self.audio_output:
+            self.audio_output.terminate()
+
+    def connect(self):
+        """连接到服务器"""
+        headers = {"Authorization": f"Bearer {API_KEY}"}
+
+        self.ws = websocket.WebSocketApp(
+            WS_URL,
+            header=headers,
+            on_open=self.on_open,
+            on_message=self.on_message,
+            on_error=self.on_error,
+            on_close=self.on_close
+        )
+
+        self.is_running = True
+
+        # 设置音频
+        self.setup_audio()
+
+        # 创建事件处理器
+        self.event_handler = EventHandler(self.ws, self.speaker_stream)
+
+        print("\n" + "=" * 60)
+        print("🎯 对话已开始！")
+        print("=" * 60)
+        print("💡 使用说明:")
+        print("  • 直接对着麦克风说话")
+        print("  • AI 会自动检测语音起止并回复")
+        print("  • 按 Ctrl+C 退出程序")
+        print("=" * 60 + "\n")
+
+        # 运行 WebSocket
+        self.ws.run_forever()
+
+    def disconnect(self):
+        """断开连接"""
+        self.is_running = False
+        if self.ws:
+            self.ws.close()
+        self.cleanup_audio()
+
+
+# ============================================================================
+# 主程序
+# ============================================================================
+
+def main():
+    """主函数"""
+    print("=" * 60)
+    print("🔌 GLM-Realtime DIY 示例")
+    print("=" * 60)
+    print(f"📍 地址: {WS_URL}")
+    print(f"🎭 音色: {VOICE}")
+    print(f"🌐 温度: {TEMPERATURE}")
+    print("=" * 60)
+    print("\n正在连接服务器...")
+
+    client = GLMRealtimeClient()
+
+    # 信号处理
+    def signal_handler(sig, frame):
+        print("\n\n👋 正在关闭连接...")
+        client.disconnect()
+        exit(0)
+
+    signal.signal(signal.SIGINT, signal_handler)
+
+    try:
+        client.connect()
+    except KeyboardInterrupt:
+        print("\n\n👋 程序被用户中断")
+    except Exception as e:
+        print(f"\n❌ 发生错误: {e}")
+        import traceback
+        traceback.print_exc()
+    finally:
+        client.disconnect()
+        print("\n✓ 程序已退出，再见！")
+
+
+if __name__ == "__main__":
+    main()

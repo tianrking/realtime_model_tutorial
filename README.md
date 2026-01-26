@@ -14,6 +14,7 @@ Realtime 模型是新一代实时多模态对话 AI，支持低延迟的语音�
 |------|--------|----------|----------|
 | **Qwen-Omni-Realtime** | 阿里云 | 中文、英语等 10 种语言 | 49 种音色、图像理解 |
 | **GLM-Realtime** | 智谱 AI | 中文、英语 | Function Call、视频交互 |
+| **豆包 Realtime** | 字节跳动 | 中文、英语 | 端到端、声音复刻、角色扮演、唱歌 |
 
 ## ✨ 主要特性
 
@@ -37,6 +38,16 @@ Realtime 模型是新一代实时多模态对话 AI，支持低延迟的语音�
 - 多语言 SDK（Python、Golang、TypeScript）
 - 前端 React 组件开箱即用
 - 完整的音频/视频处理示例
+
+### 豆包 Realtime
+
+- **端到端架构** - Audio → Latent Space → Audio，延迟 300-500ms
+- **声音复刻** - SC/SC2.0 版本支持克隆音色（21 个官方音色）
+- **角色扮演** - SC2.0 版本高质量角色演绎
+- **唱歌能力** - O2.0 版本支持唱歌
+- **外部 RAG** - 支持知识库注入
+- **上下文管理** - 完整的 CRUD 操作
+- **二进制协议** - 高效传输，比 JSON 节省 30-50% 带宽
 
 ## 🚀 快速开始
 
@@ -86,6 +97,24 @@ echo "ZHIPUAI_API_KEY=xxxxxxxxxxxx" > .env
 
 # 运行示例
 poetry run python samples/low_level_sample_server_vad.py
+```
+
+#### 方案三：豆包 Realtime
+
+```bash
+cd doubao-realtime/DIY
+
+# 安装依赖
+pip install websocket-client pyaudio python-dotenv
+
+# 配置 API Key（从火山引擎控制台获取）
+cat > .env << EOF
+DOUBAO_APP_ID=your-app-id
+DOUBAO_ACCESS_KEY=your-access-key
+EOF
+
+# 运行示例
+python doubao_diy.py
 ```
 
 ## 📁 项目结构
@@ -143,6 +172,13 @@ Realtime_DEMO/
             │   └── utils/           # 工具函数
             ├── package.json
             └── README.md
+│
+└── doubao-realtime/                 # 豆包 Realtime 方案
+    └── DIY/                         # DIY 示例
+        ├── doubao_diy.py            # 完整实现（二进制协议）
+        ├── README.md                # 详细使用指南
+        ├── DEEP_ANALYSIS.md         # 深度技术分析
+        └── .env.example             # 环境变量模板
 ```
 
 ## 🎯 方案对比
@@ -153,20 +189,29 @@ Realtime_DEMO/
 |------|----------|------|
 | 中文语音助手 | Qwen-Omni-Realtime | 音色丰富、识别准确 |
 | 需要 Function Call | GLM-Realtime | 原生支持，无需额外处理 |
+| 虚拟女友/男友 | 豆包 Realtime SC2.0 | 角色扮演+声音复刻 |
+| 音乐陪伴 | 豆包 Realtime O2.0 | 唱歌能力 |
+| 企业知识库 | 豆包 Realtime O | 外部 RAG |
 | 快速原型开发 | Qwen-Omni-Realtime | DashScope SDK 封装完善 |
 | Web 应用集成 | GLM-Realtime | 提供完整的 TypeScript SDK |
 | 深度定制 | Qwen-Omni-Realtime DIY | 协议透明，可控性强 |
 
 ### 技术对比
 
-| 特性 | Qwen-Omni-Realtime | GLM-Realtime |
-|------|-------------------|--------------|
-| 延迟 | < 500ms | < 500ms |
-| 音色数量 | 49 种 | 多种 |
-| Function Call | 需混合架构 | 原生支持 |
-| SDK 语言 | Python | Python、Golang、TypeScript |
-| 协议文档 | 完整 | 完整 |
-| 学习资源 | 丰富 | 丰富 |
+| 特性 | Qwen-Omni-Realtime | GLM-Realtime | 豆包 Realtime |
+|------|-------------------|--------------|---------------|
+| 延迟 | < 500ms | < 500ms | 300-500ms |
+| 架构 | 端到端 | 端到端 | 端到端 |
+| 音色数量 | 49 种 | 多种 | 4+21 种 |
+| 声音复刻 | ❌ | ❌ | ✅ SC/SC2.0 |
+| 角色扮演 | ❌ | ❌ | ✅ SC2.0 |
+| 唱歌 | ❌ | ❌ | ✅ O2.0 |
+| Function Call | 需混合架构 | 原生支持 | ❌ |
+| 外部 RAG | ❌ | ❌ | ✅ O 版本 |
+| 上下文管理 | ❌ | ❌ | ✅ CRUD |
+| 协议 | JSON | JSON | 二进制 |
+| SDK 语言 | Python | Python、Golang、TypeScript | Python |
+| 协议效率 | ⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
 
 ## 📚 学习路径
 
@@ -195,6 +240,7 @@ Realtime_DEMO/
 
 - [阿里云 Qwen-Omni-Realtime 文档](https://help.aliyun.com/zh/model-studio/developer-reference/realtime-multimodal)
 - [智谱 GLM-Realtime 文档](https://open.bigmodel.cn/dev/api/rtav/GLM-Realtime)
+- [豆包 Realtime 文档](https://www.volcengine.com/docs/6561/100017)
 - [DashScope SDK](https://github.com/aliyun/dashscope)
 
 ### 获取 API Key
@@ -203,6 +249,7 @@ Realtime_DEMO/
 |------|------|
 | 阿里云百炼 | https://dashscope.console.aliyun.com/apiKey |
 | 智谱开放平台 | https://open.bigmodel.cn/usercenter/apikeys |
+| 火山引擎 | https://console.volcengine.com/speech/service |
 
 ## ⚠️ 注意事项
 
@@ -236,6 +283,6 @@ MIT License
 
 ---
 
-**快速链接**：[Aliyun Realtime](aliyun-realtime/) | [GLM Realtime](glm-realtime/)
+**快速链接**：[Aliyun Realtime](aliyun-realtime/) | [GLM Realtime](glm-realtime/) | [豆包 Realtime](doubao-realtime/)
 
 **问题反馈**：欢迎提交 Issue
