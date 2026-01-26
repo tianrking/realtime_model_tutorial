@@ -19,6 +19,7 @@ Audio → Latent Space → Audio，一条路径完成语音交互，延迟最低
 | **Qwen-Omni-Realtime** | 阿里云 | 中文、英语等 10 种语言 | 49 种音色、图像理解 |
 | **GLM-Realtime** | 智谱 AI | 中文、英语 | Function Call、视频交互 |
 | **豆包 Realtime** | 字节跳动 | 中文、英语 | 端到端、声音复刻、角色扮演、唱歌 |
+| **StepFun Realtime** | 阶跃星辰 | 中文、英语、日语 | 情感理解、方言识别、音乐理解 |
 | **OpenAI Realtime** | OpenAI | 多语言 | GPT-4o 音频、极低延迟 |
 | **Gemini Live** | Google | 多语言 | Gemini 2.0 Flash、多模态 |
 | **Grok Realtime** | xAI | 多语言 | Grok-2 实时语音、长上下文 |
@@ -149,6 +150,15 @@ Speech-to-Text → LLM → Text-to-Speech，灵活组合各模块，可控性强
 - **实时响应** - 低延迟音频交互
 - **Twitter 集成** - 实时获取最新信息
 
+### StepFun Realtime
+
+- **情感智能** - 识别语气语调中的情绪信息
+- **方言支持** - 支持中文方言识别和模拟
+- **环境音理解** - 理解环境声音事件、背景音乐
+- **多语言支持** - 中文、英语、日语
+- **原生 Tool Call** - 内置网络搜索和知识库检索
+- **声音特征理解** - 根据声音推测用户年龄、情绪
+
 ## 🚀 快速开始
 
 ### 前置要求
@@ -217,7 +227,26 @@ EOF
 python doubao_diy.py
 ```
 
-#### 其他 Realtime 方案（敬请期待）
+#### 其他 Realtime 方案
+
+##### StepFun Realtime
+
+```bash
+cd stepfun-realtime/DIY
+
+# 安装依赖
+pip install websocket-client pyaudio python-dotenv
+
+# 配置 API Key（从阶跃星辰开放平台获取）
+cat > .env << EOF
+STEPFUN_API_KEY=your-api-key-here
+EOF
+
+# 运行示例
+python stepfun_diy.py
+```
+
+##### 其他方案（敬请期待）
 
 - **OpenAI Realtime** - [文档](https://platform.openai.com/docs/api-reference/realtime)
 - **Gemini Live** - [文档](https://ai.google.dev/gemini-2.0-flash)
@@ -337,6 +366,12 @@ Realtime_DEMO/
         ├── realtime_dialog_client.py
         └── main.py
 │
+└── stepfun-realtime/                # StepFun Realtime 方案
+    └── DIY/                         # DIY 示例
+        ├── stepfun_diy.py           # 完整实现（JSON 协议）
+        ├── README.md                # 详细使用指南
+        └── .env.example             # 环境变量模板
+│
 ├── openai-realtime/                 # OpenAI Realtime 方案（敬请期待）
 ├── gemini-live/                     # Gemini Live 方案（敬请期待）
 └── grok-realtime/                   # Grok Realtime 方案（敬请期待）
@@ -414,6 +449,7 @@ Realtime_DEMO/
 - [阿里云 Qwen-Omni-Realtime 文档](https://help.aliyun.com/zh/model-studio/developer-reference/realtime-multimodal)
 - [智谱 GLM-Realtime 文档](https://open.bigmodel.cn/dev/api/rtav/GLM-Realtime)
 - [豆包 Realtime 文档](https://www.volcengine.com/docs/6561/100017)
+- [StepFun Realtime 文档](https://platform.stepfun.com/docs)
 - [OpenAI Realtime API 文档](https://platform.openai.com/docs/api-reference/realtime)
 - [Gemini Live API 文档](https://ai.google.dev/gemini-2.0-flash)
 - [Grok API 文档](https://docs.x.ai/)
@@ -433,6 +469,7 @@ Realtime_DEMO/
 | 阿里云百炼 | https://dashscope.console.aliyun.com/apiKey |
 | 智谱开放平台 | https://open.bigmodel.cn/usercenter/apikeys |
 | 火山引擎 | https://console.volcengine.com/speech/service |
+| 阶跃星辰 | https://platform.stepfun.com/ |
 | OpenAI | https://platform.openai.com/api-keys |
 | Google AI | https://aistudio.google.com/app/apikey |
 | xAI | https://console.x.ai/ |
@@ -472,6 +509,6 @@ MIT License
 
 ---
 
-**快速链接**：[Aliyun Realtime](aliyun-realtime/) | [GLM Realtime](glm-realtime/) | [豆包 Realtime](doubao-realtime/) | OpenAI Realtime | Gemini Live | Grok Realtime | Pipecat | LiveKit Agents | TenAgent
+**快速链接**：[Aliyun Realtime](aliyun-realtime/) | [GLM Realtime](glm-realtime/) | [豆包 Realtime](doubao-realtime/) | [StepFun Realtime](stepfun-realtime/) | OpenAI Realtime | Gemini Live | Grok Realtime | Pipecat | LiveKit Agents | TenAgent
 
 **问题反馈**：欢迎提交 Issue
