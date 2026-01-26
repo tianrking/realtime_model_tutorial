@@ -11,10 +11,10 @@ GLM-Realtime DIY 示例 - 从零实现实时语音对话
     python diy.py
 """
 
-import asyncio
 import base64
 import json
 import os
+import queue
 import signal
 import threading
 import time
@@ -164,17 +164,90 @@ def send_audio_buffer_append(ws, audio_data: bytes):
 
 
 # ============================================================================
+# 音频播放器（带缓冲队列）
+# ============================================================================
+
+class AudioPlayer:
+    """音频播放器 - 使用缓冲队列防止 ALSA underrun"""
+
+    def __init__(self, sample_rate: int, channels: int, chunk_size: int = 4800):
+        self.sample_rate = sample_rate
+        self.channels = channels
+        self.chunk_size = chunk_size
+        self.audio = pyaudio.PyAudio()
+        self.stream = None
+        self.queue = queue.Queue(maxsize=50)  # 缓冲队列
+        self.is_running = False
+        self.play_thread = None
+
+    def start(self):
+        """启动播放器"""
+        self.stream = self.audio.open(
+            format=pyaudio.paInt16,
+            channels=self.channels,
+            rate=self.sample_rate,
+            output=True,
+            frames_per_buffer=self.chunk_size
+        )
+        self.is_running = True
+        self.play_thread = threading.Thread(target=self._play_loop, daemon=True)
+        self.play_thread.start()
+
+    def _play_loop(self):
+        """播放循环"""
+        while self.is_running:
+            try:
+                # 从队列获取音频数据
+                audio_data = self.queue.get(timeout=0.1)
+                if audio_data and self.stream:
+                    self.stream.write(audio_data)
+            except queue.Empty:
+                continue
+            except Exception as e:
+                if self.is_running:
+                    break
+
+    def add_audio(self, audio_data: bytes):
+        """添加音频到队列"""
+        try:
+            self.queue.put_nowait(audio_data)
+        except queue.Full:
+            # 队列满时丢弃最旧的
+            try:
+                self.queue.get_nowait()
+                self.queue.put_nowait(audio_data)
+            except queue.Empty:
+                pass
+
+    def stop(self):
+        """停止播放器"""
+        self.is_running = False
+        if self.play_thread:
+            self.play_thread.join(timeout=1.0)
+        if self.stream:
+            self.stream.stop_stream()
+            self.stream.close()
+        self.audio.terminate()
+
+    def is_active(self):
+        """检查播放器是否活跃"""
+        return self.is_running and self.stream and not self.stream.is_stopped()
+
+
+# ============================================================================
 # 服务端事件处理函数
 # ============================================================================
 
 class EventHandler:
     """统一的事件处理器"""
 
-    def __init__(self, ws, audio_stream):
+    def __init__(self, ws, audio_player: AudioPlayer):
         self.ws = ws
-        self.audio_stream = audio_stream
+        self.audio_player = audio_player
         self.current_transcript = ""
+        self.current_text = ""
         self.speech_started = False
+        self.response_started = False
 
     def handle(self, data):
         """
@@ -195,6 +268,11 @@ class EventHandler:
         elif event_type == "conversation.created":
             print("✓ 对话已创建")
 
+        # 限流事件
+        elif event_type == "rate_limits.updated":
+            # 限流信息更新，静默处理
+            pass
+
         # VAD 事件
         elif event_type == "input_audio_buffer.speech_started":
             self.speech_started = True
@@ -206,51 +284,82 @@ class EventHandler:
                 self.speech_started = False
 
         elif event_type == "input_audio_buffer.committed":
-            print("✓ 音频已提交")
+            # 静默处理，避免日志过多
+            pass
 
         # 会话项事件
         elif event_type == "conversation.item.created":
-            print("✓ 对话项已创建")
+            # 静默处理
+            pass
 
         elif event_type == "conversation.item.input_audio_transcription.completed":
             transcript = data.get("transcript", "")
             if transcript:
                 print(f"\n👤 用户: {transcript}")
 
-        # 响应事件
+        # 响应生命周期事件
         elif event_type == "response.created":
-            print("\n🤖 AI 开始回复...")
+            print("\n🤖 AI: ", end="", flush=True)
             self.current_transcript = ""
+            self.current_text = ""
+            self.response_started = True
 
+        elif event_type == "response.output_item.added":
+            # 输出项添加，静默处理
+            pass
+
+        elif event_type == "response.content_part.added":
+            # 内容部分添加，静默处理
+            pass
+
+        # 文本输出事件（新增）
+        elif event_type == "response.text.delta":
+            delta = data.get("delta", "")
+            if delta:
+                self.current_text += delta
+                print(delta, end="", flush=True)
+
+        elif event_type == "response.text.done":
+            # 文本输出完成
+            pass
+
+        # 音频转录事件
         elif event_type == "response.audio_transcript.delta":
             delta = data.get("delta", "")
             if delta:
                 self.current_transcript += delta
-                print(delta, end="", flush=True)
+                # 如果文本模式开启了，转录可能和文本重复，只显示一次
+                if not self.current_text:
+                    print(delta, end="", flush=True)
 
         elif event_type == "response.audio_transcript.done":
-            # 转录完成，但不显示（已经通过 delta 显示了）
+            # 转录完成
             pass
 
+        # 音频输出事件
         elif event_type == "response.audio.delta":
-            # 解码并播放音频
             delta = data.get("delta", "")
-            if delta:
+            if delta and self.audio_player:
                 try:
                     audio_bytes = base64_to_pcm(delta)
-                    self.audio_stream.write(audio_bytes)
+                    self.audio_player.add_audio(audio_bytes)
                 except Exception as e:
-                    print(f"\n[音频播放错误: {e}]")
+                    pass  # 静默处理音频错误
 
         elif event_type == "response.audio.done":
+            # 音频输出完成
             pass
 
+        # 响应完成事件
         elif event_type == "response.done":
             status = data.get("response", {}).get("status", "")
             if status == "completed":
-                print("\n✓ 响应完成\n")
+                print()  # 换行
             elif status == "cancelled":
-                print("\n✓ 响应已取消\n")
+                print("\n[响应已取消]")
+            elif status == "incomplete":
+                print("\n[响应未完成]")
+            self.response_started = False
 
         # 函数调用事件
         elif event_type == "response.function_call_arguments.done":
@@ -260,7 +369,7 @@ class EventHandler:
 
         # 系统事件
         elif event_type == "heartbeat":
-            # 心跳事件，不显示
+            # 心跳事件，静默处理
             pass
 
         elif event_type == "error":
@@ -268,7 +377,8 @@ class EventHandler:
             print(f"\n❌ 错误: {error.get('message', 'Unknown error')}")
 
         else:
-            print(f"\n[未知事件: {event_type}]")
+            # 其他未知事件静默处理，避免干扰
+            pass
 
 
 # ============================================================================
@@ -282,9 +392,8 @@ class GLMRealtimeClient:
         self.ws: Optional[websocket.WebSocketApp] = None
         self.is_running = False
         self.audio_input: Optional[pyaudio.PyAudio] = None
-        self.audio_output: Optional[pyaudio.PyAudio] = None
         self.mic_stream = None
-        self.speaker_stream = None
+        self.audio_player: Optional[AudioPlayer] = None
         self.event_handler: Optional[EventHandler] = None
 
     def on_open(self, ws):
@@ -294,6 +403,10 @@ class GLMRealtimeClient:
 
         # 发送会话配置
         send_session_update(ws)
+
+        # 启动音频播放器
+        self.audio_player.start()
+        print("✓ 音频播放器已启动")
 
         # 启动音频采集线程
         self.start_audio_capture()
@@ -305,9 +418,9 @@ class GLMRealtimeClient:
             if self.event_handler:
                 self.event_handler.handle(data)
         except json.JSONDecodeError:
-            print(f"\n[无效 JSON: {message[:100]}]")
+            pass  # 静默处理无效 JSON
         except Exception as e:
-            print(f"\n[消息处理错误: {e}]")
+            pass  # 静默处理其他错误
 
     def on_error(self, ws, error):
         """发生错误时的回调"""
@@ -315,7 +428,6 @@ class GLMRealtimeClient:
 
     def on_close(self, ws, close_status_code, close_msg):
         """连接关闭时的回调"""
-        print("\n✓ 连接已关闭")
         self.is_running = False
 
     def start_audio_capture(self):
@@ -339,8 +451,7 @@ class GLMRealtimeClient:
 
                 except Exception as e:
                     if self.is_running:
-                        print(f"\n[音频采集错误: {e}]")
-                    break
+                        break
 
         thread = threading.Thread(target=capture_thread, daemon=True)
         thread.start()
@@ -348,7 +459,6 @@ class GLMRealtimeClient:
     def setup_audio(self):
         """设置音频输入输出"""
         self.audio_input = pyaudio.PyAudio()
-        self.audio_output = pyaudio.PyAudio()
 
         # 打开麦克风
         try:
@@ -364,31 +474,22 @@ class GLMRealtimeClient:
             print(f"❌ 无法打开麦克风: {e}")
             raise
 
-        # 打开扬声器
-        try:
-            self.speaker_stream = self.audio_output.open(
-                format=pyaudio.paInt16,
-                channels=OUTPUT_CHANNELS,
-                rate=OUTPUT_SAMPLE_RATE,
-                output=True
-            )
-            print(f"✓ 扬声器已打开 ({OUTPUT_SAMPLE_RATE}Hz)")
-        except Exception as e:
-            print(f"❌ 无法打开扬声器: {e}")
-            raise
+        # 创建音频播放器（延迟启动）
+        self.audio_player = AudioPlayer(
+            sample_rate=OUTPUT_SAMPLE_RATE,
+            channels=OUTPUT_CHANNELS
+        )
+        print(f"✓ 音频播放器已就绪 ({OUTPUT_SAMPLE_RATE}Hz)")
 
     def cleanup_audio(self):
         """清理音频资源"""
         if self.mic_stream:
             self.mic_stream.stop_stream()
             self.mic_stream.close()
-        if self.speaker_stream:
-            self.speaker_stream.stop_stream()
-            self.speaker_stream.close()
+        if self.audio_player:
+            self.audio_player.stop()
         if self.audio_input:
             self.audio_input.terminate()
-        if self.audio_output:
-            self.audio_output.terminate()
 
     def connect(self):
         """连接到服务器"""
@@ -409,7 +510,7 @@ class GLMRealtimeClient:
         self.setup_audio()
 
         # 创建事件处理器
-        self.event_handler = EventHandler(self.ws, self.speaker_stream)
+        self.event_handler = EventHandler(self.ws, self.audio_player)
 
         print("\n" + "=" * 60)
         print("🎯 对话已开始！")
@@ -452,6 +553,7 @@ def main():
     def signal_handler(sig, frame):
         print("\n\n👋 正在关闭连接...")
         client.disconnect()
+        print("✓ 连接已关闭")
         exit(0)
 
     signal.signal(signal.SIGINT, signal_handler)
