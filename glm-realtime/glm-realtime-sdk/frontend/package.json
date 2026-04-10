@@ -18,7 +18,7 @@
     "@wavesurfer/react": "^1.0.7",
     "ahooks": "^3.8.0",
     "antd": "^5.22.3",
-    "axios": "^1.7.2",
+    "axios": "^1.15.0",
     "classnames": "^2.5.1",
     "copy-to-clipboard": "^3.3.3",
     "onnxruntime-web": "^1.19.2",
